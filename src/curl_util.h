@@ -38,6 +38,6 @@ int set_curl_proxy(CURL *c_handle, const char *proxy_address, uint16_t port, uin
  *
  * Returns size of bytes written to the data buffer.
  */
-size_t curl_cb_write_data(void *data, size_t size, size_t nmemb, void *user_pointer);
+size_t curl_cb_write_data(char *data, size_t size, size_t nmemb, void *user_pointer);
 
 #endif /* CURL_UTIL_H */

@@ -1,0 +1,77 @@
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
+load("//third_party/ncurses:defs.bzl", "ncurses_fallback")
+load("//tools/android:defs.bzl", "android_apk")
+
+ncurses_fallback(
+    name = "terminfo",
+    entries = ["toxic-android"],
+    target_compatible_with = ["@platforms//os:android"],
+    terminfo = "toxic.terminfo",
+    visibility = ["//toxic:__pkg__"],
+)
+
+cc_library(
+    name = "jni",
+    srcs = [
+        "app/src/main/c/config.c",
+        "app/src/main/c/session.c",
+        "app/src/main/c/vterm.c",
+        "app/src/main/c/vterm.h",
+    ],
+    copts = [
+        "-Itoxic/src",
+        "-std=c11",
+        "-Wno-atomic-implicit-seq-cst",
+        "-Wno-missing-prototypes",
+    ],
+    target_compatible_with = ["@platforms//os:android"],
+    deps = [
+        "//toxic:libtoxic",
+        "//toxic:main",
+        "@boringssl//:crypto",
+        "@curl",
+        "@libconfig",
+        "@openal",
+    ],
+    alwayslink = True,
+)
+
+cc_binary(
+    name = "libtoxic.so",
+    linkopts = [
+        "-Wl,-z,max-page-size=16384",
+        "-Wl,--wrap=curl_easy_init",
+        "-Wl,--wrap=exit",
+        "-Wl,--wrap=setlocale",
+        "-Wl,--wrap=alcCaptureOpenDevice",
+        "-Wl,--wrap=alcCaptureCloseDevice",
+        "-lcamera2ndk",
+        "-lmediandk",
+        "-landroid",
+        "-llog",
+        "-lm",
+    ],
+    linkshared = True,
+    target_compatible_with = ["@platforms//os:android"],
+    deps = [":jni"],
+)
+
+android_apk(
+    name = "apk",
+    out = "toxic.apk",
+    abis = [
+        "arm64-v8a",
+        "armeabi-v7a",
+    ],
+    assets = ["//toxic:misc/toxic.conf.example"],
+    kotlin_srcs = glob(["app/src/main/java/**/*.kt"]),
+    manifest = "app/src/main/AndroidManifest.xml",
+    min_sdk = 26,
+    native_libs = [":libtoxic.so.stripped"],
+    package = "chat.tox.toxic",
+    resources = glob(["app/src/main/res/**"]),
+    target_sdk = 35,
+    version_code = 1,
+    version_name = "0.16.3",
+    visibility = ["//toxic:__pkg__"],
+)

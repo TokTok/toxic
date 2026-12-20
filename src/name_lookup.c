@@ -101,8 +101,9 @@ static int load_nameserver_list(const char *path)
             line[linelen] = '\0';
         }
 
-        const char *name = strtok(line, " ");
-        const char *keystr = strtok(NULL, " ");
+        char *saveptr = NULL;
+        const char *name = strtok_r(line, " ", &saveptr);
+        const char *keystr = strtok_r(NULL, " ", &saveptr);
 
         if (name == NULL || keystr == NULL) {
             continue;
@@ -150,8 +151,9 @@ static int parse_addr(const char *addr, char *namebuf, size_t namebuf_sz, char *
     char *tmpdom = NULL;
 
     snprintf(tmpaddr, sizeof(tmpaddr), "%s", addr);
-    tmpname = strtok(tmpaddr, "@");
-    tmpdom = strtok(NULL, "");
+    char *saveptr = NULL;
+    tmpname = strtok_r(tmpaddr, "@", &saveptr);
+    tmpdom = strtok_r(NULL, "", &saveptr);
 
     if (tmpname == NULL || tmpdom == NULL) {
         return -1;
