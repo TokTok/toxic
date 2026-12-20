@@ -95,6 +95,7 @@ static void catch_SIGINT(int sig)
     }
 }
 
+#ifndef __ANDROID__
 static void catch_SIGSEGV(int sig)
 {
     UNUSED_VAR(sig);
@@ -108,6 +109,8 @@ static void catch_SIGSEGV(int sig)
     exit(EXIT_FAILURE);
 }
 
+#endif
+
 static void flag_window_resize(int sig)
 {
     UNUSED_VAR(sig);
@@ -119,7 +122,9 @@ static void init_signal_catchers(void)
 {
     signal(SIGWINCH, flag_window_resize);
     signal(SIGINT, catch_SIGINT);
+#ifndef __ANDROID__
     signal(SIGSEGV, catch_SIGSEGV);
+#endif
 }
 
 static const char *tox_log_level_show(Tox_Log_Level level)

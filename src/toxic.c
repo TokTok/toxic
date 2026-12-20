@@ -171,7 +171,9 @@ void exit_toxic_err(int errcode, const char *errmsg, ...)
 {
     endwin();
 
+#ifndef __ANDROID__
     freopen("/dev/tty", "w", stderr);
+#endif
 
     va_list args;
     va_start(args, errmsg);
