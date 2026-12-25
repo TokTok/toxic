@@ -382,10 +382,11 @@ void on_call_state(ToxAV *av, uint32_t friend_number, uint32_t state, void *user
 
 #ifdef VIDEO
                 callback_recv_video_end(toxic, friend_number);
-                callback_video_end(av, toxic->call_control, friend_number);
+                callback_video_end(NULL, toxic->call_control, friend_number);
 #endif /* VIDEO */
 
-                stop_transmission(av, call, friend_number);
+                // The call is over. We only need to close the devices.
+                stop_transmission(NULL, call, friend_number);
                 callback_call_ended(toxic, friend_number);
             }
 
