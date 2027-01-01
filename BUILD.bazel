@@ -1,12 +1,21 @@
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//tools/app:defs.bzl", "app")
 load("//tools/project:build_defs.bzl", "project")
 
 project(license = "gpl3-https")
 
-AV_SRCS = [
+exports_files(
+    ["misc/toxic.conf.example"],
+    visibility = ["//toxic:__subpackages__"],
+)
+
+AUDIO_VIDEO_SRCS = [
     "src/audio*.c",
     "src/video*.c",
+]
+
+X11_SRCS = [
     "src/x11*.c",
 ]
 
@@ -17,14 +26,51 @@ COPTS = [
     "-DPACKAGE_DATADIR='\"data\"'",
     "-DQRCODE",
 ] + select({
+    "//tools/config:android": [
+        "-DAUDIO",
+        "-DVIDEO",
+    ],
     "//tools/config:linux-x86_64": [
         "-DAUDIO",
         "-DVIDEO",
         "-DTOX_EXPERIMENTAL",
     ],
+    "//tools/config:linux-x86_64-filc": [],
     "//conditions:default": [],
 }) + select({
     "//tools/config:linux-x86_64": ["-DPYTHON"],
+    "//tools/config:linux-x86_64-filc": [],
+    "//tools/config:linux-x86_64-no-python": [],
+    "//conditions:default": [],
+})
+
+DEPS = [
+    "//c-toxcore",
+    "@curl",
+    "@libconfig",
+    "@libqrencode",
+] + select({
+    "//tools/config:android": [
+        "//toxic/android:terminfo",
+        "@ncurses//:ncurses_core",
+    ],
+    "//conditions:default": ["@ncurses"],
+}) + select({
+    "//tools/config:android": [
+        "@libvpx",
+        "@openal",
+    ],
+    "//tools/config:linux-x86_64": [
+        "@libvpx",
+        "@openal",
+        "@x11",
+        "@xproto",
+    ],
+    "//tools/config:linux-x86_64-filc": [],
+    "//conditions:default": [],
+}) + select({
+    "//tools/config:linux-x86_64": ["@python3//:python"],
+    "//tools/config:linux-x86_64-filc": [],
     "//tools/config:linux-x86_64-no-python": [],
     "//conditions:default": [],
 })
@@ -36,59 +82,43 @@ cc_library(
             "src/*.c",
             "src/*.h",
         ],
-        exclude = ["src/main.c"] + AV_SRCS,
+        exclude = ["src/main.c"] + AUDIO_VIDEO_SRCS + X11_SRCS,
     ) + select({
-        "//tools/config:linux-x86_64": glob(AV_SRCS),
+        "//tools/config:android": glob(AUDIO_VIDEO_SRCS),
+        "//tools/config:linux-x86_64": glob(AUDIO_VIDEO_SRCS + X11_SRCS),
+        "//tools/config:linux-x86_64-filc": [],
         "//conditions:default": [],
     }),
     hdrs = glob(["src/*.h"]),
     copts = COPTS,
-    tags = ["no-windows"],
-    deps = [
-        "//c-toxcore",
-        "@curl",
-        "@libconfig",
-        "@libqrencode",
-        "@ncurses",
-    ] + select({
-        "//tools/config:linux-x86_64": [
-            "@libvpx",
-            "@openal",
-            "@x11",
-            "@xproto",
+    linkopts = select({
+        "//tools/config:android": [
+            "-lcamera2ndk",
+            "-lmediandk",
+            "-landroid",
+            "-llog",
         ],
         "//conditions:default": [],
-    }) + select({
-        "//tools/config:linux-x86_64": ["@python3//:python"],
-        "//tools/config:linux-x86_64-no-python": [],
-        "//conditions:default": [],
     }),
+    tags = ["no-windows"],
+    visibility = ["//toxic:__subpackages__"],
+    deps = DEPS,
+)
+
+cc_library(
+    name = "main",
+    srcs = ["src/main.c"],
+    copts = COPTS,
+    tags = ["no-windows"],
+    visibility = ["//toxic:__subpackages__"],
+    deps = [":libtoxic"] + DEPS,
+    alwayslink = True,
 )
 
 cc_binary(
     name = "toxic",
-    srcs = ["src/main.c"],
-    copts = COPTS,
     tags = ["no-windows"],
-    deps = [
-        ":libtoxic",
-        "//c-toxcore",
-        "@curl",
-        "@libconfig",
-        "@libqrencode",
-        "@ncurses",
-    ] + select({
-        "//tools/config:linux-x86_64": [
-            "@libvpx",
-            "@openal",
-            "@x11",
-        ],
-        "//conditions:default": [],
-    }) + select({
-        "//tools/config:linux-x86_64": ["@python3//:python"],
-        "//tools/config:linux-x86_64-no-python": [],
-        "//conditions:default": [],
-    }),
+    deps = [":main"],
 )
 
 sh_test(
@@ -140,4 +170,11 @@ cc_test(
         "@com_google_googletest//:gtest",
         "@com_google_googletest//:gtest_main",
     ],
+)
+
+app(
+    name = "app",
+    android = "//toxic/android:apk",
+    linux = ":toxic",
+    macos = ":toxic",
 )

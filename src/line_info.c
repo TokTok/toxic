@@ -592,12 +592,12 @@ static void line_info_check_queue(ToxWindow *self, const Client_Config *c_config
     }
 }
 
-void line_info_print(ToxWindow *self, const Client_Config *c_config)
+static bool line_info_print_once(ToxWindow *self, const Client_Config *c_config)
 {
     ChatContext *ctx = self->chatwin;
 
     if (ctx == NULL) {
-        return;
+        return false;
     }
 
     struct history *hst = ctx->hst;
@@ -616,7 +616,7 @@ void line_info_print(ToxWindow *self, const Client_Config *c_config)
     getmaxyx(self->window, y2, x2);
 
     if (x2 - 1 <= SIDEBAR_WIDTH) {  // leave room on x axis for sidebar padding
-        return;
+        return false;
     }
 
     if (self->type == WINDOW_TYPE_CONFERENCE) {
@@ -628,7 +628,7 @@ void line_info_print(ToxWindow *self, const Client_Config *c_config)
     struct line_info *line = hst->line_start->next;
 
     if (line == NULL) {
-        return;
+        return false;
     }
 
     const int max_y = y2 - CHATBOX_HEIGHT - WINDOW_BAR_HEIGHT;
@@ -858,8 +858,12 @@ void line_info_print(ToxWindow *self, const Client_Config *c_config)
     flag_interface_refresh();
 
     /* keep calling until queue is empty */
-    if (hst->queue_size > 0) {
-        line_info_print(self, c_config);
+    return hst->queue_size > 0;
+}
+
+void line_info_print(ToxWindow *self, const Client_Config *c_config)
+{
+    while (line_info_print_once(self, c_config)) {
     }
 }
 

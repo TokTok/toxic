@@ -289,7 +289,9 @@ static void callback_video_starting(Toxic *toxic, uint32_t friend_number)
 
     Windows *windows = toxic->windows;
 
-    if (error == TOXAV_ERR_CALL_CONTROL_OK) {
+    /* Calls start with receive-video enabled (MSI_CAP_R_VIDEO), so SHOW_VIDEO
+     * returns INVALID_TRANSITION unless video was previously hidden. */
+    if (error == TOXAV_ERR_CALL_CONTROL_OK || error == TOXAV_ERR_CALL_CONTROL_INVALID_TRANSITION) {
         for (uint16_t i = 0; i < windows->count; ++i) {
             ToxWindow *window = windows->list[i];
 
@@ -301,6 +303,9 @@ static void callback_video_starting(Toxic *toxic, uint32_t friend_number)
                 line_info_add(window, toxic->c_config, NULL, NULL, NULL, SYS_MSG, 0, 0, "Video capture starting.");
             }
         }
+    } else {
+        line_info_add(toxic->home_window, toxic->c_config, false, NULL, NULL, SYS_MSG, 0, 0,
+                      "Failed to start video: error %d", error);
     }
 }
 
